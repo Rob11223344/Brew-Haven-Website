@@ -1,11 +1,11 @@
-// Mobile navigation
+// Responsive mobile navigation
 const menuBtn = document.getElementById("menuBtn");
 const navLinks = document.getElementById("navLinks");
 
 menuBtn.addEventListener("click", () => {
-  const isOpen = navLinks.classList.toggle("open");
-  menuBtn.textContent = isOpen ? "×" : "☰";
-  menuBtn.setAttribute("aria-expanded", String(isOpen));
+  const open = navLinks.classList.toggle("open");
+  menuBtn.textContent = open ? "×" : "☰";
+  menuBtn.setAttribute("aria-expanded", String(open));
 });
 
 document.querySelectorAll(".nav-links a").forEach(link => {
@@ -16,118 +16,62 @@ document.querySelectorAll(".nav-links a").forEach(link => {
   });
 });
 
-// Menu category filter
-const filterButtons = document.querySelectorAll(".filter-btn");
-const menuCards = document.querySelectorAll(".menu-card");
+// Project details popup
+const modal = document.getElementById("projectModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalDescription = document.getElementById("modalDescription");
+const modalStack = document.getElementById("modalStack");
 
-filterButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    filterButtons.forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-    const filter = button.dataset.filter;
+function closeModal() {
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+}
 
-    menuCards.forEach(card => {
-      const matches = filter === "all" || card.dataset.category === filter;
-      card.classList.toggle("hidden", !matches);
-    });
+document.querySelectorAll(".project-card").forEach(card => {
+  card.addEventListener("click", () => {
+    modalTitle.textContent = card.dataset.title;
+    modalDescription.textContent = card.dataset.description;
+    modalStack.textContent = card.dataset.stack;
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    document.getElementById("modalClose").focus();
   });
 });
 
-// Simple shopping cart (front-end demo; no payment processing)
-const cart = {};
-const cartOpen = document.getElementById("cartOpen");
-const cartClose = document.getElementById("cartClose");
-const cartDrawer = document.getElementById("cartDrawer");
-const cartOverlay = document.getElementById("cartOverlay");
-const cartItems = document.getElementById("cartItems");
-const cartCount = document.getElementById("cartCount");
-const cartTotal = document.getElementById("cartTotal");
-const toast = document.getElementById("toast");
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  window.clearTimeout(showToast.timer);
-  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
-}
-
-function openCart() {
-  cartDrawer.classList.add("open");
-  cartOverlay.classList.add("open");
-  cartDrawer.setAttribute("aria-hidden", "false");
-}
-function closeCart() {
-  cartDrawer.classList.remove("open");
-  cartOverlay.classList.remove("open");
-  cartDrawer.setAttribute("aria-hidden", "true");
-}
-cartOpen.addEventListener("click", openCart);
-cartClose.addEventListener("click", closeCart);
-cartOverlay.addEventListener("click", closeCart);
+document.getElementById("modalClose").addEventListener("click", closeModal);
+modal.addEventListener("click", event => {
+  if (event.target === modal) closeModal();
+});
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape") closeCart();
+  if (event.key === "Escape") closeModal();
 });
 
-document.querySelectorAll(".add-btn").forEach(button => {
-  button.addEventListener("click", () => {
-    const card = button.closest(".menu-card");
-    const name = card.dataset.name;
-    const price = Number(card.dataset.price);
-    if (!cart[name]) cart[name] = { price, quantity: 0 };
-    cart[name].quantity += 1;
-    renderCart();
-    showToast(`${name} added to your cart`);
-  });
-});
+// Contact form validation: opens a pre-filled email draft (does not send automatically)
+const contactForm = document.getElementById("contactForm");
+const formMessage = document.getElementById("formMessage");
 
-function changeQuantity(name, amount) {
-  if (!cart[name]) return;
-  cart[name].quantity += amount;
-  if (cart[name].quantity <= 0) delete cart[name];
-  renderCart();
-}
+contactForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const message = document.getElementById("message").value.trim();
 
-function renderCart() {
-  const entries = Object.entries(cart);
-  const quantity = entries.reduce((sum, [, item]) => sum + item.quantity, 0);
-  const total = entries.reduce((sum, [, item]) => sum + item.price * item.quantity, 0);
-  cartCount.textContent = quantity;
-  cartTotal.textContent = `${total.toLocaleString()} ETB`;
-
-  if (!entries.length) {
-    cartItems.innerHTML = '<p class="empty-cart">Your cart is waiting for something delicious.</p>';
+  if (!name || !email || !message) {
+    formMessage.textContent = "Please complete all fields.";
     return;
   }
 
-  cartItems.innerHTML = entries.map(([name, item]) => `
-    <div class="cart-row">
-      <div>
-        <h4>${name}</h4>
-        <p>${item.price.toLocaleString()} ETB each</p>
-        <div class="quantity">
-          <button type="button" aria-label="Decrease ${name}" data-action="minus" data-name="${name}">−</button>
-          <span>${item.quantity}</span>
-          <button type="button" aria-label="Increase ${name}" data-action="plus" data-name="${name}">+</button>
-        </div>
-      </div>
-      <strong class="cart-price">${(item.price * item.quantity).toLocaleString()} ETB</strong>
-    </div>
-  `).join("");
-
-  cartItems.querySelectorAll("button[data-action]").forEach(button => {
-    button.addEventListener("click", () => {
-      changeQuantity(button.dataset.name, button.dataset.action === "plus" ? 1 : -1);
-    });
-  });
-}
-
-document.getElementById("checkoutBtn").addEventListener("click", () => {
-  if (!Object.keys(cart).length) {
-    showToast("Add a coffee before continuing");
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(email)) {
+    formMessage.textContent = "Please enter a valid email address.";
     return;
   }
-  showToast("Demo only — connect a checkout service to accept orders");
+
+  formMessage.textContent = "Opening your email app...";
+  const subject = encodeURIComponent(`Portfolio message from ${name}`);
+  const body = encodeURIComponent(`From: ${name}\nReply to: ${email}\n\n${message}`);
+  // Replace this sample address with your own email address.
+  window.location.href = `mailto:yourname@example.com?subject=${subject}&body=${body}`;
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
-renderCart();
